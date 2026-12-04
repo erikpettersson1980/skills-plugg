@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · Your first skill: an integration ADR drafter</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+<header class="lesson-head">
+  <p class="kicker">Lesson 1 · Skills for integration work</p>
+  <h1>Your first skill: an integration ADR drafter</h1>
+  <p class="subtitle">≈ 15 minutes. You finish with a working <code>/integration-adr</code> skill in your own toolkit.</p>
+</header>
+
+<div class="goal">
+  <span class="label">The one win</span>
+  By the end you'll have written <code>~/.claude/skills/integration-adr/SKILL.md</code>. It turns a messaging design question, such as <em>“do we need the transactional outbox for <code>OrderSubmitted</code>?”</em>, into a drafted ADR that has been checked against <em>your</em> integration checklist.
+</div>
+
+<section class="wrap">
+<h2>Why a skill, and not a longer prompt</h2>
+<p>
+  You probably already have an architecture routine: restate the problem, read the consumers and bus configuration, compare two or three options, and ask the same questions every time (duplicates, retries, <code>_error</code> queue, outbox, contract versioning). A skill is how you write that routine down once.
+  <span class="side">“Create a skill when you keep pasting the same instructions, checklist, or multi-step procedure into chat.” <a href="https://code.claude.com/docs/en/skills">Claude Code docs: Skills</a></span>
+</p>
+<p>
+  A skill is a <strong>folder containing a <code>SKILL.md</code></strong>. The file has YAML frontmatter, then markdown instructions. Personal skills live in <code>~/.claude/skills/&lt;name&gt;/SKILL.md</code> and load in every project on your machine. Project skills live in <code>.claude/skills/</code> inside a repo.
+  <span class="side">Locations table: <a href="https://code.claude.com/docs/en/skills#where-skills-live">docs › where skills live</a>. The older <code>.claude/commands/*.md</code> format still works, but the docs say to prefer skills for new work.</span>
+</p>
+</section>
+
+<section class="wrap">
+<h2>How Claude finds it: progressive disclosure</h2>
+<p>Claude doesn't read every skill up front. Loading happens in three levels:
+<span class="side">Anthropic calls this the core design principle of skills. <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Anthropic Engineering: Equipping agents… with Agent Skills</a></span></p>
+<div class="levels">
+  <div><b>1 · always loaded</b><code>name</code> + <code>description</code> only. Claude decides from this whether the skill is relevant.</div>
+  <div><b>2 · when triggered</b>The full <code>SKILL.md</code> body, which holds your procedure and checklist.</div>
+  <div><b>3 · when needed</b>Supporting files and scripts the body points to. Scripts can run without their code entering context.</div>
+</div>
+<p class="wrap">
+  This means the <strong>description is the trigger</strong>. If it doesn't say <em>when</em> to use the skill, in the words you actually type, the skill never fires on its own. The combined description has a cap of 1,536 characters in the skill listing.
+  <span class="side">Description cap, and the advice to put the key use case first: <a href="https://code.claude.com/docs/en/skills#frontmatter-reference">docs › frontmatter reference</a>. The docs also recommend keeping <code>SKILL.md</code> under ~500 lines and moving detail into supporting files.</span>
+</p>
+</section>
+
+<section class="wrap">
+<h2>Check yourself before building</h2>
+<p>Answer from memory. Scroll up only after a wrong answer.</p>
+<div class="quiz">
+  <div class="q" data-answer="2" data-why="Personal skills live under your home directory. The repo-local .claude/skills/ path is for project skills.">
+    <p class="prompt">1. You want the ADR skill available in every repo you open. Where does it go?</p>
+    <label><input type="radio" name="q1"><code>.claude/skills/integration-adr/SKILL.md</code></label>
+    <label><input type="radio" name="q1"><code>~/.claude/agents/integration-adr.md</code></label>
+    <label><input type="radio" name="q1"><code>~/.claude/skills/integration-adr/SKILL.md</code></label>
+    <label><input type="radio" name="q1"><code>~/.claude/commands/integration-adr/SKILL.md</code></label>
+    <div class="feedback"></div>
+  </div>
+  <div class="q" data-answer="1" data-why="This is level 1 of progressive disclosure. The body loads only once the skill is triggered.">
+    <p class="prompt">2. Before a skill is triggered, what does Claude see of it?</p>
+    <label><input type="radio" name="q2">Its full SKILL.md body text</label>
+    <label><input type="radio" name="q2">Only its name and description</label>
+    <label><input type="radio" name="q2">Nothing until you type it</label>
+    <label><input type="radio" name="q2">Its supporting reference files only</label>
+    <div class="feedback"></div>
+  </div>
+  <div class="q" data-answer="2" data-why="It names the job and when to use it, in the words you'd actually type: outbox, retries, RabbitMQ, ADR.">
+    <p class="prompt">3. Which description is most likely to make Claude pick the skill when you ask “should this consumer use the outbox?”</p>
+    <label><input type="radio" name="q3">“Helps with architecture. A powerful, flexible assistant for all kinds of software design work and documentation.”</label>
+    <label><input type="radio" name="q3">“ADR skill. Contains Nygard template plus an integration checklist with seven sections and a recommended output folder.”</label>
+    <label><input type="radio" name="q3">“Drafts an ADR for a messaging design choice. Use when deciding outbox, retries, topology or contracts for MassTransit/RabbitMQ.”</label>
+    <label><input type="radio" name="q3">“Use this skill whenever the user is working. Always apply it first before doing anything else in the session.”</label>
+    <div class="feedback"></div>
+  </div>
+  <div class="q" data-answer="3" data-why="Each subagent runs in its own context window with its own prompt and tools. A skill runs in your main conversation unless you set context: fork.">
+    <p class="prompt">4. What is the core difference between a skill and a subagent?</p>
+    <label><input type="radio" name="q4">A skill cannot use any tools</label>
+    <label><input type="radio" name="q4">A subagent cannot read project files</label>
+    <label><input type="radio" name="q4">Skills only work as slash commands</label>
+    <label><input type="radio" name="q4">A subagent gets its own context</label>
+    <div class="feedback"></div>
+    <span class="side">Preview of a later lesson: <a href="https://code.claude.com/docs/en/sub-agents">docs › subagents</a></span>
+  </div>
+  <p class="score"></p>
+</div>
+</section>
+
+<section class="wrap">
+<h2>Write the trigger: your description</h2>
+<p>
+  Write the description yourself in the box. This is the part that takes judgment, so it's the part you practise. The checks update as you type. Aim for every dot to turn green, and use your own words for how you'd ask about a design.
+</p>
+<div class="lab" data-max="1536" data-template-id="skill-tpl" data-output-id="skill-out" data-storage="l1-description">
+  <textarea placeholder="Drafts an Architecture Decision Record for… Use when…"></textarea>
+  <div class="count"></div>
+  <ul class="rules">
+    <li data-pattern="\b(ADR|architecture decision)" >Says what it produces (an ADR)</li>
+    <li data-pattern="\buse (it |this )?when\b|\bwhen (I|you|the user)\b">Says <em>when</em> to use it (“Use when…”)</li>
+    <li data-pattern="MassTransit|RabbitMQ|consumer|saga|outbox|retr(y|ies)|redeliver|queue|topology|contract">Uses at least one word from your stack that you'd actually type</li>
+    <li data-pattern="(MassTransit|RabbitMQ|consumer|saga|outbox|retr(y|ies)|redeliver|queue|topology|contract|idempot|HTTP|worker)[\s\S]*(MassTransit|RabbitMQ|consumer|saga|outbox|retr(y|ies)|redeliver|queue|topology|contract|idempot|HTTP|worker)">Uses at least two such words, so it covers more ways you'd phrase it</li>
+    <li data-max-chars="600">Stays short (under 600 characters, well inside the 1,536 cap)</li>
+  </ul>
+</div>
+
+<h3>Your complete SKILL.md</h3>
+<p>The body below is a starting point. Edit the checklist so it reflects <em>your</em> standards. It's yours now.
+<span class="side">ADR sections follow Michael Nygard's template: Title, Status, Context, Decision, Consequences. <a href="https://adr.github.io/adr-templates">adr.github.io › templates</a> · <a href="https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html">Fowler on ADRs</a>.<br><br>Failure-path items match MassTransit's own model: retry, then delayed redelivery, then the <code>_error</code> queue. Delayed redelivery on RabbitMQ needs the delayed-exchange plugin. <a href="https://masstransit-project.com/usage/exceptions">MassTransit › exceptions</a> · <a href="https://masstransit.io/documentation/patterns/transactional-outbox">transactional outbox</a>.</span></p>
+<script type="text/plain" id="skill-tpl">
+---
+name: integration-adr
+description: {{DESCRIPTION}}
+argument-hint: [the decision to make]
+---
+
+# Integration ADR
+
+Draft an Architecture Decision Record for: $ARGUMENTS
+
+## Steps
+1. Restate the decision in one sentence. If the problem or constraints are unclear, ask me up to 3 questions first. Do not guess.
+2. Read the relevant code before proposing anything: consumers, sagas, bus/endpoint configuration, message contracts, HTTP endpoints that publish.
+3. Propose 2–3 real options. Run each through the integration checklist below.
+4. Recommend one option. State what evidence would change the recommendation.
+5. Write the ADR to docs/adr/NNNN-<slug>.md (next free number) using the template. Status: Proposed. Show me a summary and wait for my review.
+
+## Integration checklist (apply to every option)
+- Delivery: at-least-once? Which duplicates can occur, and where?
+- Idempotency: how does the consumer handle a redelivered message?
+- Failure path: immediate retry → delayed redelivery → _error queue. Who notices, and how is it replayed?
+- Consistency: can a DB write and a publish diverge? Is an outbox needed?
+- Ordering & concurrency: does order matter? Concurrency/prefetch limits?
+- Contracts: versioning, breaking changes, other consumers of this message?
+- Operability: what is monitored and alerted on?
+
+## ADR template
+# NNNN. <Title>
+Status: Proposed
+## Context
+## Decision
+## Consequences
+Easier: … / Harder: … / Risks: …
+</script>
+<pre id="skill-out"></pre>
+<p><button data-copy="skill-out">Copy SKILL.md</button></p>
+</section>
+
+<section class="wrap">
+<h2>Install it and prove it fires</h2>
+<p>Tick each step as you go. Your progress is saved.</p>
+<ol class="steps">
+  <li><label class="check" data-key="l1-s1"><input type="checkbox"><span>Create the folder and file: <code>mkdir -p ~/.claude/skills/integration-adr</code>, then paste the copied content into <code>~/.claude/skills/integration-adr/SKILL.md</code>.</span></label></li>
+  <li><label class="check" data-key="l1-s2"><input type="checkbox"><span>Open a <strong>new</strong> Claude Code session in one of your messaging repos, type <code>/</code>, and confirm <code>integration-adr</code> appears in the menu.</span></label></li>
+  <li><label class="check" data-key="l1-s3"><input type="checkbox"><span><strong>Explicit test:</strong> <code>/integration-adr should OrderSubmitted use the transactional outbox?</code> (use a real decision from your codebase). Check that it read code before proposing options.</span></label></li>
+  <li><label class="check" data-key="l1-s4"><input type="checkbox"><span><strong>Trigger test:</strong> in a fresh session, ask the question <em>without</em> the slash command, the way you'd normally phrase it. Did it load the skill on its own? If not, revise the description. That's the next lesson's topic.</span></label></li>
+  <li><label class="check" data-key="l1-s5"><input type="checkbox"><span>Read the ADR critically. Note one thing the checklist missed and one thing it over-asked. Bring both to your next session with me.</span></label></li>
+</ol>
+</section>
+
+<div class="win">
+  <span class="label">What you just did</span>
+  You moved a procedure out of your head and into a file that Claude loads only when it's relevant. The description is the trigger, the body is the procedure, and the checklist is your expertise. Every later skill in your toolkit (PBI clarification, test design, code review) has the same shape.
+</div>
+
+<div class="source">
+  <span class="label">Primary source: read this next (≈ 10 min)</span>
+  <a href="https://code.claude.com/docs/en/skills">Claude Code docs: <em>Extend Claude with skills</em></a>. Read “Where skills live”, “Frontmatter reference” and “Control who invokes a skill”. For the design rationale, see <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Anthropic Engineering: <em>Equipping agents for the real world with Agent Skills</em></a>.
+</div>
+
+<div class="ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your teacher (Claude, in the session where you ran <code>/teach</code>) anything, for example: “why didn't my skill trigger?”, “should the checklist live in a separate file?”, or “review my SKILL.md”. Paste in your ADR output and we'll improve the skill together.
+</div>
+
+<nav class="course">
+  <a href="../../skills.html">← Studieappen</a>
+  <a href="../reference/skill-anatomy.html">Reference: skill anatomy cheat sheet</a>
+  <span>Next: Lesson 2 (making it trigger reliably) →</span>
+</nav>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/checklist.js"></script>
+<script src="../assets/description-lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Skill anatomy cheat sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+<header class="lesson-head">
+  <p class="kicker">Reference</p>
+  <h1>Skill anatomy</h1>
+  <p class="subtitle">Claude Code skills on one page. Source: <a href="https://code.claude.com/docs/en/skills">code.claude.com/docs/en/skills</a>, checked 2026-12-04.</p>
+</header>
+
+<div class="sheet">
+<section>
+<h2>Where it lives</h2>
+<table>
+<tr><th>Scope</th><th>Path</th></tr>
+<tr><td>Personal (all projects)</td><td><code>~/.claude/skills/&lt;name&gt;/SKILL.md</code></td></tr>
+<tr><td>Project (this repo)</td><td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td></tr>
+<tr><td>Legacy</td><td><code>.claude/commands/&lt;name&gt;.md</code> still works. Prefer skills.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Minimal file</h2>
+<pre><code>---
+name: integration-adr
+description: Drafts an ADR for … Use when …
+---
+
+# Instructions Claude follows
+Task: $ARGUMENTS</code></pre>
+</section>
+
+<section>
+<h2>Progressive disclosure</h2>
+<table>
+<tr><th>Level</th><th>Loaded</th><th>Contains</th></tr>
+<tr><td>1</td><td>Always</td><td>name + description</td></tr>
+<tr><td>2</td><td>On trigger</td><td>SKILL.md body (stays in context)</td></tr>
+<tr><td>3</td><td>On demand</td><td>Supporting files and scripts</td></tr>
+</table>
+<p style="font-size:.85rem">Keep SKILL.md &lt; ~500 lines. Put detail in sibling files and link to them from the body.</p>
+</section>
+
+<section>
+<h2>Frontmatter you'll use first</h2>
+<table>
+<tr><th>Field</th><th>Does</th></tr>
+<tr><td><code>name</code></td><td>Slash-command name. Defaults to the folder name.</td></tr>
+<tr><td><code>description</code></td><td><b>The trigger.</b> What it does, then “Use when …”. Capped at 1,536 chars (shared with <code>when_to_use</code>).</td></tr>
+<tr><td><code>argument-hint</code></td><td>Autocomplete hint, e.g. <code>[decision]</code></td></tr>
+<tr><td><code>disable-model-invocation</code></td><td><code>true</code>: only you can invoke it, never auto-triggered</td></tr>
+<tr><td><code>user-invocable</code></td><td><code>false</code>: hidden from the <code>/</code> menu, Claude-only</td></tr>
+<tr><td><code>allowed-tools</code></td><td>Tools pre-approved while the skill runs</td></tr>
+<tr><td><code>context: fork</code></td><td>Run the skill in a subagent (no chat history)</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Arguments</h2>
+<table>
+<tr><td><code>$ARGUMENTS</code></td><td>Everything after the command. Appended automatically if no placeholder is present.</td></tr>
+<tr><td><code>$0</code>, <code>$1</code></td><td>Positional arguments (0-based)</td></tr>
+<tr><td><code>${CLAUDE_SKILL_DIR}</code></td><td>The skill's own folder, for referencing scripts</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Writing a description that fires</h2>
+<ul style="font-size:.9rem; padding-left:1.1rem">
+<li>Start with the output: “Drafts an ADR for…”</li>
+<li>Then “Use when…”, followed by the situations you're in.</li>
+<li>Use your own vocabulary: outbox, retries, consumer, saga, RabbitMQ.</li>
+<li>Avoid “always”, “helps with everything”, and marketing adjectives.</li>
+</ul>
+</section>
+</div>
+
+<nav class="course">
+  <a href="../../skills.html">← Studieappen</a>
+  <a href="../lessons/0001-your-first-skill-integration-adr.html">← Lesson 1: your first skill</a>
+</nav>
+</main>
+</body>
+</html>

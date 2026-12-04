@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skills &amp; agenter – plugg</title>
+<style>
+/* VOICE: rak, kollegial, som en senior integrationsutvecklare som bygger sin egen verktygslåda
+IDEA: samma studieapp som OAuth 2.0-plugget, men för Claude Code-skills, subagenter, hooks och MCP
+COLOUR/TYPE: marinblå, bärnsten; du/Claude/kontext i gult/blått/grått; systemtypsnitt + mono
+LAYOUT: hem med lägen, en kolumn med kort, tillbaka-knapp överst */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f1,#0f1420);--card:light-dark(#fff,#182033);--ink:light-dark(#14213d,#e9edf5);--muted:light-dark(#5d6476,#9aa3b8);
+--line:light-dark(#e2dfd6,#2a3550);--amber:#f2a516;--navy:light-dark(#14213d,#7fa7ff);--ok:light-dark(#2f7a45,#5cc27f);--bad:light-dark(#b3362c,#ff7b6e);
+--front:light-dark(#fbeccb,#4a3a12);--fronti:light-dark(#7a5a10,#ffd77a);--back:light-dark(#dde8f6,#1d3352);--backi:light-dark(#234a6e,#9cc7ff);
+--code:light-dark(#f1efe8,#10182a);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:740px;margin:0 auto;padding:22px max(4vw,16px) 120px}
+.hidden{display:none!important}
+.hero{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:10px 0 18px;border-bottom:2px solid var(--line);margin-bottom:18px}
+.kick{font:700 12px/1 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:8px 0 6px;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--muted)}
+.hero svg{flex:none;width:110px;height:96px}
+h2{font-size:24px;margin:8px 0 10px}
+.modes{display:grid;gap:10px}
+.mode{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer;font:inherit}
+.mode:hover{border-color:var(--amber)}
+.mode h2{font-size:18px;margin:0}.mode p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.tag{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 15px var(--mono)}
+.note{color:var(--muted);font-size:15px}
+.links{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px}
+.links h3{margin:0 0 6px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.links ul{margin:0;padding-left:18px}
+a{color:var(--navy)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.backbtn{background:none;border:0;color:var(--navy);font:700 16px system-ui;cursor:pointer;padding:8px 0;min-height:44px}
+.count{color:var(--muted);font:600 14px var(--mono)}
+.chips,.seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.chip,.seg button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 14px system-ui;cursor:pointer}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible,.flash:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 16px system-ui;cursor:pointer}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%;margin-top:12px}
+.btn.ghost{background:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn.again{border-color:var(--bad);color:var(--bad)}.btn.know{border-color:var(--ok);color:var(--ok)}
+/* flashcards */
+.flash{perspective:1200px;cursor:pointer;height:270px}
+.flash-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flash.flipped .flash-inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column}
+.backside{transform:rotateY(180deg);border-color:var(--amber)}
+.hdr{display:flex;justify-content:space-between;color:var(--muted);font:600 13px var(--mono)}
+.term{margin:auto;font:800 clamp(24px,5vw,32px)/1.2 system-ui;text-align:center}
+.def{margin:auto 0;font-size:17px;overflow:auto}
+.hint{color:var(--muted);font-size:14px;text-align:center;margin:8px 0 0}
+code{font:14px var(--mono);background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font:13.5px/1.5 var(--mono);background:var(--code);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:8px 0;white-space:pre}
+/* flows */
+ol.flow{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px 10px 52px;margin-bottom:8px;position:relative;opacity:.35}
+ol.flow li.seen{opacity:1}ol.flow li.cur{border-color:var(--amber)}
+ol.flow li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px var(--mono)}
+ol.flow li b{display:block}ol.flow li .d{color:var(--muted);font-size:15px;display:none}ol.flow li.seen .d{display:block}
+.ch{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;border-radius:5px;margin-left:6px;vertical-align:2px}
+.ch.front{background:var(--front);color:var(--fronti)}.ch.back{background:var(--back);color:var(--backi)}.ch.local{background:var(--line);color:var(--muted)}
+.navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.placed,.pool{display:grid;gap:8px;margin:8px 0}
+.placed:empty::before{content:"Tryck på stegen nedan i rätt ordning …";color:var(--muted);font-size:15px}
+.step{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.placed .step{border-color:var(--amber)}.placed .step.right{border-color:var(--ok)}.placed .step.wrong{border-color:var(--bad)}
+/* quiz / cases */
+.qcard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.qtext{font-weight:700;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;min-height:48px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.opt:disabled{cursor:default;color:var(--ink)}
+.expl{margin-top:10px;padding:10px 12px;border-left:4px solid var(--amber);background:var(--bg);border-radius:0 10px 10px 0;font-size:15px}
+.expl.ok{border-color:var(--ok)}.expl.no{border-color:var(--bad)}
+.progress{height:6px;background:var(--line);border-radius:3px;margin:4px 0 12px;overflow:hidden}.progress i{display:block;height:100%;background:var(--amber);transition:width .3s}
+.result{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-top:12px}
+.big{font:800 40px system-ui;color:var(--amber)}
+.answer{margin-top:10px;padding:12px 14px;border:2px dashed var(--line);border-radius:12px;font-size:16px}
+.answer p{margin:.3em 0}
+.small{font-size:14px;color:var(--muted)}
+.src{font-size:13px;color:var(--muted);margin-top:6px}
+</style></head>
+<body>
+<div class="wrap">
+
+<section id="home">
+  <div class="hero">
+    <div>
+      <div class="kick">Plugg · integrationsutvecklare</div>
+      <h1>Skills &amp; agenter</h1>
+      <p>Bygg din egen verktygslåda i Claude Code: skills, subagenter, hooks och MCP – för arkitektur, PBI:er, tester och kodgranskning.</p>
+    </div>
+    <svg viewBox="0 0 110 96" aria-hidden="true">
+      <rect x="6" y="34" width="26" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+      <rect x="78" y="8" width="26" height="28" rx="6" fill="none" stroke="#f2a516" stroke-width="3"/>
+      <rect x="78" y="60" width="26" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+      <path d="M32 44 L78 22" stroke="#f2a516" stroke-width="3" stroke-dasharray="5 5" fill="none"/>
+      <path d="M32 54 L78 74" stroke="currentColor" stroke-width="3" fill="none"/>
+      <circle r="5" fill="#f2a516"><animateMotion dur="2.6s" repeatCount="indefinite" path="M32 44 L78 22 L32 44 L78 74"/></circle>
+      <text x="13" y="53" font-size="11" font-family="monospace" fill="currentColor">du</text>
+      <text x="80" y="26" font-size="9" font-family="monospace" fill="#f2a516">skill</text>
+      <text x="80" y="78" font-size="9" font-family="monospace" fill="currentColor">agent</text>
+    </svg>
+  </div>
+  <div class="modes">
+    <button class="mode" data-go="cards"><span class="tag" style="background:#2c4170">ABC</span><span><h2>Begrepp</h2><p>Kort att vända. Säg förklaringen högt innan du vänder.</p></span></button>
+    <button class="mode" data-go="flows"><span class="tag" style="background:#c47f00">→→</span><span><h2>Flödena</h2><p>Hur en skill körs, hur du bygger en, delegering till subagent och en hook som blockerar. Sätt sedan stegen i ordning.</p></span></button>
+    <button class="mode" data-go="cases"><span class="tag" style="background:#b3362c">!?</span><span><h2>Håller eller brister?</h2><p>Granska SKILL.md, subagenter, hooks och MCP-konfiguration som i en code review.</p></span></button>
+    <button class="mode" data-go="study"><span class="tag" style="background:#2f7a45">Q&amp;A</span><span><h2>Förklara högt</h2><p>Svara högt först, visa sedan ett modellsvar. Designfrågor från ditt eget arbete.</p></span></button>
+    <button class="mode" data-go="quiz"><span class="tag" style="background:#3b5bab">10</span><span><h2>Quiz</h2><p>10 frågor i taget, med förklaring efter varje svar.</p></span></button>
+    <button class="mode" data-go="exam"><span class="tag" style="background:#555">25</span><span><h2>Slutprov</h2><p>25 blandade frågor från alla områden, resultat på slutet.</p></span></button>
+  </div>
+  <p class="note" id="homeProgress"></p>
+  <div class="links">
+    <h3>Lektioner och fusklapp</h3>
+    <ul>
+      <li><a href="skills/lessons/0001-your-first-skill-integration-adr.html">Lektion 1: Your first skill – an integration ADR drafter</a></li>
+      <li><a href="skills/reference/skill-anatomy.html">Fusklapp: Skill anatomy</a></li>
+    </ul>
+    <p class="small">Källor: <a href="https://code.claude.com/docs/en/skills">Docs: Skills</a>, <a href="https://code.claude.com/docs/en/sub-agents">Subagenter</a>, <a href="https://code.claude.com/docs/en/hooks">Hooks</a>, <a href="https://code.claude.com/docs/en/mcp">MCP</a>, <a href="https://code.claude.com/docs/en/memory">CLAUDE.md</a>, <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Anthropic Engineering</a>, <a href="https://masstransit.io/documentation">MassTransit</a>.</p>
+  </div>
+</section>
+
+<section id="cards" class="hidden">
+  <div class="top"><button class="backbtn" data-go="home">‹ Tillbaka</button><span class="count" id="cardCount"></span></div>
+  <h2>Begrepp</h2>
+  <div class="chips" id="cardChips" role="group" aria-label="Välj område"></div>
+  <div class="flash" id="flash" tabindex="0" role="button" aria-label="Vänd kortet">
+    <div class="flash-inner">
+      <div class="face front"><div class="hdr"><span id="cardSec"></span><span id="cardNo"></span></div><div class="term" id="cardTerm"></div></div>
+      <div class="face backside"><div class="hdr"><span id="cardSec2"></span><span id="cardNo2"></span></div><div class="def" id="cardDef"></div></div>
+    </div>
+  </div>
+  <p class="hint">Tryck på kortet (eller mellanslag) för att vända det.</p>
+  <div class="row" id="cardBtns"><button class="btn again" id="cardAgain">Öva mer</button><button class="btn know" id="cardKnow">Jag kan den</button></div>
+  <div class="result hidden" id="cardsDone"><div class="big">Klart!</div><p>Du kan alla kort i det här området.</p><button class="btn main" id="cardsReset">Börja om med de här korten</button></div>
+</section>
+
+<section id="flows" class="hidden">
+  <div class="top"><button class="backbtn" data-go="home">‹ Tillbaka</button><span class="count" id="flowCount"></span></div>
+  <h2>Flödena</h2>
+  <div class="seg" id="flowSeg" role="group" aria-label="Välj flöde"></div>
+  <p class="small" id="flowIntro"></p>
+  <div id="flowWalk">
+    <ol class="flow" id="flowList"></ol>
+    <div class="navrow"><button class="btn ghost" id="flowPrev">‹ Föregående</button><button class="btn" id="flowNext">Nästa steg ›</button></div>
+  </div>
+  <div id="flowOrder" class="hidden">
+    <p class="small">Tryck på stegen i rätt ordning. Tryck på ett placerat steg för att ta bort det.</p>
+    <div class="placed" id="placed"></div>
+    <div class="pool" id="pool"></div>
+    <div class="result hidden" id="orderDone"><div class="big" id="orderScore"></div><p id="orderVerdict"></p>
+      <button class="btn main" id="orderAgain">Försök igen</button><button class="btn ghost" id="orderBack" style="width:100%;margin-top:10px">Gå igenom stegen igen</button></div>
+  </div>
+</section>
+
+<section id="cases" class="hidden">
+  <div class="top"><button class="backbtn" data-go="home">‹ Tillbaka</button><span class="count" id="caseCount"></span></div>
+  <h2>Håller eller brister?</h2>
+  <div class="progress"><i id="caseBar"></i></div>
+  <div id="caseGame"></div>
+</section>
+
+<section id="study" class="hidden">
+  <div class="top"><button class="backbtn" data-go="home">‹ Tillbaka</button><span class="count" id="studyCount"></span></div>
+  <h2>Förklara högt</h2>
+  <p class="small">Läs frågan, svara högt som om du förklarade för en kollega (sikta på 30–60 sekunder), och visa sedan modellsvaret.</p>
+  <div id="studyCard"></div>
+</section>
+
+<section id="quiz" class="hidden">
+  <div class="top"><button class="backbtn" data-go="home">‹ Tillbaka</button><span class="count" id="quizCount"></span></div>
+  <h2 id="quizTitle">Quiz</h2>
+  <div class="progress"><i id="quizBar"></i></div>
+  <div id="quizBox"></div>
+</section>
+
+</div>
+
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem("skills-"+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem("skills-"+k,JSON.stringify(v))}catch{}}};
+const SKILLS="https://code.claude.com/docs/en/skills",SUB="https://code.claude.com/docs/en/sub-agents",HOOKS="https://code.claude.com/docs/en/hooks",MCP="https://code.claude.com/docs/en/mcp",MEM="https://code.claude.com/docs/en/memory",ENG="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",MTEXC="https://masstransit-project.com/usage/exceptions",MTOUT="https://masstransit.io/documentation/patterns/transactional-outbox",ADR="https://adr.github.io/adr-templates";
+const src=(url,label)=>`<div class="src">Källa: <a href="${url}" target="_blank" rel="noopener">${label}</a></div>`;
+
+
+/* ───────── Begrepp ───────── */
+const SECS={grund:"Grunder",skill:"Skills",agent:"Subagenter",hook:"Hooks & MCP",integ:"Integrationsmaterial"};
+const TERMS=[
+["grund","Skill","En <b>mapp med en <code>SKILL.md</code></b>: YAML-frontmatter plus markdown-instruktioner. Ett nedskrivet arbetssätt som Claude laddar när det är relevant, eller när du skriver <code>/namn</code>."],
+["grund","Subagent","En specialiserad assistent som kör i ett <b>eget kontextfönster</b> med egen systemprompt, egna verktyg och dina behörighetsregler. Skickar tillbaka en sammanfattning till huvudkonversationen."],
+["grund","Hook","Ett skalkommando (eller HTTP-anrop) som körs vid en händelse i Claude Code, t.ex. <code>PreToolUse</code>. Utfallet styrs av exitkod eller JSON, <b>inte av modellens omdöme</b>."],
+["grund","MCP","Model Context Protocol: en öppen standard för att koppla Claude Code till externa verktyg, databaser och API:er, t.ex. Azure DevOps."],
+["grund","CLAUDE.md","Fakta och stående regler som läses in vid <b>varje sessionsstart</b>. Det är kontext, inte tvingande konfiguration. Sikta på under 200 rader per fil."],
+["grund","Skill eller CLAUDE.md?","CLAUDE.md är för <b>fakta</b> som alltid gäller. När ett avsnitt har vuxit till en <b>procedur</b> eller checklista flyttar du det till en skill, som bara laddas när den behövs."],
+["skill","Progressive disclosure","Skills laddas i tre nivåer: (1) name + description, alltid; (2) hela SKILL.md, när den triggas; (3) stödfiler och skript, vid behov."],
+["skill","description","<b>Triggern.</b> Säger vad skillen gör och <b>när</b> den ska användas, med de ord du faktiskt skriver. Max 1 536 tecken tillsammans med <code>when_to_use</code>."],
+["skill","Personlig skill","<code>~/.claude/skills/&lt;namn&gt;/SKILL.md</code>. Laddas i alla dina projekt på datorn."],
+["skill","Projektskill","<code>.claude/skills/&lt;namn&gt;/SKILL.md</code> i repot. Committa den så får teamet den också."],
+["skill","$ARGUMENTS","Ersätts med allt du skrev efter kommandot. Finns ingen placeholder läggs argumenten till sist som <code>ARGUMENTS: …</code>. <code>$0</code>, <code>$1</code> ger enskilda argument."],
+["skill","disable-model-invocation","<code>true</code> = bara <b>du</b> kan anropa skillen med <code>/namn</code>. Claude triggar den aldrig själv, och beskrivningen ligger inte i kontexten. Passar för saker med sidoeffekter."],
+["skill","user-invocable","<code>false</code> = skillen döljs i <code>/</code>-menyn. Bara Claude kan välja den, utifrån beskrivningen."],
+["skill","allowed-tools","Verktyg som är förgodkända (ingen behörighetsfråga) medan skillen körs."],
+["skill","context: fork","Kör skillen i en subagent. Den ser <b>inte</b> konversationshistoriken, bara skillens innehåll och argument."],
+["skill","Stödfiler","Filer bredvid SKILL.md, t.ex. <code>checklista.md</code> eller <code>scripts/validate.py</code>. Läses eller körs vid behov. Skript körs utan att koden hamnar i kontexten. Håll SKILL.md under ~500 rader."],
+["agent","Var subagenter bor","<code>.claude/agents/</code> (projektet) eller <code>~/.claude/agents/</code> (alla projekt). Vid namnkrock vinner projektets."],
+["agent","Obligatoriska fält","Bara <code>name</code> och <code>description</code>. Beskrivningen säger <b>när Claude ska delegera</b> till subagenten."],
+["agent","tools (subagent)","Begränsar vilka verktyg subagenten får. Utelämnat = ärver alla. En granskare med <code>Read, Grep, Glob</code> kan inte ändra kod."],
+["agent","När subagent?","När en sidouppgift skulle <b>översvämma huvudkonversationen</b> med sökresultat, loggar eller filinnehåll du inte behöver igen, eller när du vill begränsa verktyg och behörigheter."],
+["agent","Subagentens systemprompt","Subagenten får filens markdown som systemprompt plus miljöinfo, <b>inte</b> hela Claude Codes systemprompt. Viktiga regler måste stå i filen eller i uppdraget."],
+["hook","PreToolUse","Hook-händelse som körs <b>innan</b> ett verktygsanrop. Kan släppa igenom, neka eller fråga."],
+["hook","Exitkod 2","En hook som avslutar med exit 2 <b>blockerar</b> anropet. Claude ser texten på stderr som skäl."],
+["hook","matcher","Filtrerar när en hook körs. Mot verktygsnamnet för verktygshändelser: <code>Edit|Write</code> matchar båda. <code>*</code> eller tomt = allt."],
+["hook","Var hooks konfigureras","<code>~/.claude/settings.json</code> (alla projekt), <code>.claude/settings.json</code> (projekt, kan committas), <code>.claude/settings.local.json</code> (projekt, privat). Även i skill- och subagent-frontmatter."],
+["hook","claude mcp add","<code>claude mcp add --transport http &lt;namn&gt; &lt;url&gt;</code> för en fjärrserver. <code>claude mcp add &lt;namn&gt; -- &lt;kommando&gt;</code> för en lokal stdio-server."],
+["hook",".mcp.json","MCP-konfiguration i projektroten (<code>--scope project</code>). Delas via git, så inga hemligheter i klartext."],
+["integ","ADR","Architecture Decision Record: ett kort dokument per arkitekturbeslut. Nygards mall: Titel, Status, Kontext, Beslut, Konsekvenser."],
+["integ","_error-kön","I MassTransit hamnar ett meddelande som fortfarande felar efter retry i <code>&lt;kö&gt;_error</code>. Någon måste bevaka och spela upp den."],
+["integ","Delayed redelivery","MassTransits andra nivå av retry: meddelandet tas av kön och levereras igen senare. På RabbitMQ krävs delayed-exchange-pluginen."],
+["integ","Transactional outbox","Utgående meddelanden sparas i samma transaktion som databasändringen och skickas sedan till brokern. Databasen och publiceringen kan inte glida isär."],
+["integ","Checklistan","Den del av en skill där <b>din expertis</b> bor: frågorna du alltid ställer (dubbletter, idempotens, felväg, outbox, ordning, kontrakt, drift)."]
+];
+
+
+let cardSec="alla",cardDeck=[],cardIdx=0;
+const known=new Set(store.get("known",[]));
+function buildChips(){
+  const box=$("#cardChips");
+  box.innerHTML=[["alla","Alla"],...Object.entries(SECS)].map(([k,v])=>`<button class="chip" data-sec="${k}" aria-pressed="${k===cardSec}">${v}</button>`).join("");
+  box.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{cardSec=b.dataset.sec;buildChips();dealCards()});
+}
+function dealCards(){
+  cardDeck=shuffle(TERMS.map((t,i)=>i).filter(i=>(cardSec==="alla"||TERMS[i][0]===cardSec)&&!known.has(TERMS[i][1])));
+  cardIdx=0;showCard();
+}
+function showCard(){
+  const done=cardDeck.length===0;
+  $("#flash").classList.toggle("hidden",done);$("#cardBtns").classList.toggle("hidden",done);$("#cardsDone").classList.toggle("hidden",!done);
+  const total=TERMS.filter(t=>cardSec==="alla"||t[0]===cardSec).length;
+  $("#cardCount").textContent=`${total-cardDeck.length}/${total} kan du`;
+  if(done)return;
+  const t=TERMS[cardDeck[cardIdx%cardDeck.length]];
+  $("#flash").classList.remove("flipped");
+  $("#cardSec").textContent=$("#cardSec2").textContent=SECS[t[0]];
+  $("#cardNo").textContent=$("#cardNo2").textContent=`${cardDeck.length} kvar`;
+  $("#cardTerm").textContent=t[1];$("#cardDef").innerHTML=t[2];
+}
+$("#flash").onclick=()=>$("#flash").classList.toggle("flipped");
+$("#flash").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();$("#flash").classList.toggle("flipped")}};
+$("#cardAgain").onclick=()=>{cardIdx++;showCard()};
+$("#cardKnow").onclick=()=>{const i=cardDeck.splice(cardIdx%cardDeck.length,1)[0];known.add(TERMS[i][1]);store.set("known",[...known]);showCard()};
+$("#cardsReset").onclick=()=>{TERMS.forEach(t=>{if(cardSec==="alla"||t[0]===cardSec)known.delete(t[1])});store.set("known",[...known]);dealCards()};
+
+/* ───────── Flöden ───────── */
+const FLOWS={
+run:{name:"En skill körs",intro:"Du har skillen integration-adr i ~/.claude/skills/. Så här hittar Claude den och använder den.",steps:[
+["local","Sessionen startar","Name och description för alla skills läses in i kontexten. Bodyn läses inte in ännu (nivå 1)."],
+["front","Du frågar","”Behöver OrderSubmitted-consumern transactional outbox?” Du skriver ingen slash."],
+["back","Claude matchar frågan mot beskrivningarna","Beskrivningen nämner ADR, outbox och MassTransit, så skillen är relevant."],
+["local","Hela SKILL.md läses in","Steg, checklista och mall hamnar i kontexten och stannar kvar under följande turer (nivå 2)."],
+["back","Claude följer stegen","Läser consumers, endpoint-konfiguration och kontrakt innan den föreslår alternativ."],
+["local","En stödfil läses vid behov","T.ex. <code>checklista.md</code> eller ett valideringsskript, bara om bodyn pekar dit (nivå 3)."],
+["back","ADR:en skrivs","Till <code>docs/adr/NNNN-slug.md</code> med Status: Proposed. Claude väntar sedan på din granskning."]]},
+build:{name:"Bygg en skill",intro:"Från en upprepad rutin i ditt huvud till en fil som Claude använder.",steps:[
+["front","Märk upprepningen","Du klistrar in samma checklista eller samma instruktioner i chatten om och om igen."],
+["front","Skapa mappen och filen","<code>~/.claude/skills/integration-adr/SKILL.md</code>. Mappnamnet blir kommandot."],
+["front","Skriv description","Vad den producerar, sedan ”Use when …”, med dina egna ord: outbox, retries, consumer, saga."],
+["front","Skriv bodyn","Steg, din checklista och en mall för utdata. Under ~500 rader, med detaljer i stödfiler."],
+["back","Testa explicit","<code>/integration-adr ska OrderSubmitted använda outbox?</code> Läste den koden innan den föreslog något?"],
+["back","Testa triggern","Ställ frågan i en ny session utan slash. Laddades skillen ändå?"],
+["front","Granska och justera","Vad missade checklistan, och vad frågade den i onödan? Ändra description eller body och testa igen."]]},
+agent:{name:"Delegera till subagent",intro:"Du har en read-only subagent, messaging-explorer, i ~/.claude/agents/.",steps:[
+["front","Du ber om en ADR för en ny saga","Underlaget kräver att hela meddelandetopologin kartläggs."],
+["back","Huvudagenten ser att uppgiften är läsintensiv","Att läsa alla consumers och all konfiguration skulle fylla huvudkonversationen."],
+["back","Den delegerar till messaging-explorer","Valet görs utifrån subagentens description."],
+["local","Subagenten startar i eget kontextfönster","Med egen systemprompt och bara <code>Read, Grep, Glob</code>."],
+["local","Den läser allt som behövs","Consumers, sagor, endpoints, kökonfiguration och kontrakt. Allt stannar i dess egen kontext."],
+["back","Den returnerar en kort sammanfattning","Bara resultatet når huvudkonversationen, inte filinnehållet."],
+["back","Huvudagenten skriver ADR:en","Med ett rent kontextfönster och topologin som underlag."]]},
+hook:{name:"En hook blockerar",intro:"Regel: Claude får aldrig ändra appsettings.Production.json. Att skriva regeln i CLAUDE.md räcker inte för att tvinga fram den.",steps:[
+["front","Lägg till en PreToolUse-hook","I <code>.claude/settings.json</code> med matcher <code>Edit|Write</code> och ett litet skript."],
+["back","Claude bestämmer sig för att redigera filen","Kanske för att lösa en uppgift på det snabbaste sättet."],
+["local","Hooken körs före anropet","Skriptet får anropets detaljer, bland annat filsökvägen, som JSON."],
+["local","Skriptet känner igen filen","Skriver skälet till stderr och avslutar med <code>exit 2</code>."],
+["back","Anropet blockeras","Claude ser skälet på stderr och väljer en annan väg, eller frågar dig."]]}
+};
+
+let flowKey=Object.keys(FLOWS)[0],flowPos=0,orderPicked=[],orderPool=[];
+function buildSeg(){
+  $("#flowSeg").innerHTML=Object.entries(FLOWS).map(([k,f])=>`<button data-f="${k}" aria-pressed="${k===flowKey}">${f.name}</button>`).join("");
+  $("#flowSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{flowKey=b.dataset.f;flowPos=0;buildSeg();showWalk()});
+}
+const chTag=c=>`<span class="ch ${c}">${c==="front"?"du":c==="back"?"Claude":"kontext"}</span>`;
+function showWalk(){
+  const f=FLOWS[flowKey];$("#flowIntro").textContent=f.intro;
+  $("#flowWalk").classList.remove("hidden");$("#flowOrder").classList.add("hidden");
+  $("#flowList").innerHTML=f.steps.map((s,i)=>`<li class="${i<=flowPos?"seen":""} ${i===flowPos?"cur":""}"><b>${s[1]}${chTag(s[0])}</b><span class="d">${s[2]}</span></li>`).join("");
+  $("#flowCount").textContent=`Steg ${flowPos+1}/${f.steps.length}`;
+  $("#flowPrev").disabled=flowPos===0;
+  $("#flowNext").textContent=flowPos===f.steps.length-1?"Sätt stegen i ordning ›":"Nästa steg ›";
+}
+$("#flowPrev").onclick=()=>{if(flowPos>0){flowPos--;showWalk()}};
+$("#flowNext").onclick=()=>{const n=FLOWS[flowKey].steps.length;if(flowPos<n-1){flowPos++;showWalk()}else startOrder()};
+function startOrder(){
+  $("#flowWalk").classList.add("hidden");$("#flowOrder").classList.remove("hidden");$("#orderDone").classList.add("hidden");
+  orderPicked=[];orderPool=shuffle(FLOWS[flowKey].steps.map((_,i)=>i));renderOrder();
+}
+function renderOrder(check){
+  const st=FLOWS[flowKey].steps;
+  $("#flowCount").textContent=`${orderPicked.length}/${st.length} placerade`;
+  $("#placed").innerHTML=orderPicked.map((i,n)=>`<button class="step ${check?(i===n?"right":"wrong"):""}" data-n="${n}">${n+1}. ${st[i][1]}</button>`).join("");
+  $("#pool").innerHTML=orderPool.filter(i=>!orderPicked.includes(i)).map(i=>`<button class="step" data-i="${i}">${st[i][1]}</button>`).join("");
+  if(!check){
+    $("#placed").querySelectorAll(".step").forEach(b=>b.onclick=()=>{orderPicked.splice(+b.dataset.n,1);renderOrder()});
+    $("#pool").querySelectorAll(".step").forEach(b=>b.onclick=()=>{orderPicked.push(+b.dataset.i);if(orderPicked.length===st.length)finishOrder();else renderOrder()});
+  }
+}
+function finishOrder(){
+  const st=FLOWS[flowKey].steps,right=orderPicked.filter((i,n)=>i===n).length;
+  renderOrder(true);$("#orderDone").classList.remove("hidden");
+  $("#orderScore").textContent=`${right}/${st.length}`;
+  $("#orderVerdict").textContent=right===st.length?"Perfekt ordning. Nu kan du förklara flödet för en kollega.":"De röda stegen står på fel plats. Gå igenom flödet en gång till eller försök igen direkt.";
+}
+$("#orderAgain").onclick=startOrder;$("#orderBack").onclick=()=>{flowPos=0;showWalk()};
+
+/* ───────── Håller eller brister ───────── */
+const CASES=[
+{t:"En skill har den här frontmattern:",c:`---
+name: integration-adr
+description: Helps with architecture.
+---`,bad:true,e:"Brister. Beskrivningen säger varken vad skillen producerar eller <b>när</b> den ska användas, så Claude kan inte matcha den mot ”behöver vi outbox här?”. Skriv vad den gör följt av ”Use when …” med dina egna ord.",s:[SKILLS+"#frontmatter-reference","Docs: frontmatter"]},
+{t:"En skill har den här frontmattern:",c:`---
+name: integration-adr
+description: Drafts an ADR for a messaging design choice.
+  Use when deciding outbox, retries, topology or contracts
+  for MassTransit/RabbitMQ consumers and sagas.
+---`,bad:false,e:"Håller. Utdata först, sedan när den ska användas, med de ord du faktiskt skriver. Kort och långt under taket på 1 536 tecken.",s:[SKILLS+"#frontmatter-reference","Docs: frontmatter"]},
+{t:"En skill som publicerar en release till produktion:",c:`---
+name: publish-release
+description: Tags and publishes a release of the order service.
+disable-model-invocation: true
+---`,bad:false,e:"Håller. Den har sidoeffekter, så du vill själv bestämma när den körs. Med <code>disable-model-invocation: true</code> triggar Claude den aldrig på egen hand.",s:[SKILLS+"#control-who-invokes-a-skill","Docs: vem anropar"]},
+{t:"Teamets enda skydd mot pushar till main:",c:`# CLAUDE.md
+- Never run git push to main.`,bad:true,e:"Brister. CLAUDE.md är kontext, inte tvingande konfiguration. Ska regeln hålla oavsett vad Claude bestämmer krävs en PreToolUse-hook (eller en behörighetsregel).",s:[MEM,"Docs: memory"]},
+{t:"En subagent för kodgranskning:",c:`---
+name: masstransit-reviewer
+description: Reviews MassTransit consumers and sagas against my standards. Use after changing consumers.
+tools: Read, Grep, Glob
+---
+You are a senior integration reviewer...`,bad:false,e:"Håller. Name och description finns, och <code>tools</code> begränsar granskaren till läsverktyg så att den inte kan ändra koden den granskar.",s:[SUB+"#supported-frontmatter-fields","Docs: subagent-fält"]},
+{t:"En subagent-fil i ~/.claude/agents/:",c:`---
+name: topology-explorer
+tools: Read, Grep, Glob
+---
+Map all RabbitMQ exchanges and queues...`,bad:true,e:"Brister. <code>description</code> är obligatoriskt för subagenter. Utan den vet Claude inte när den ska delegera dit.",s:[SUB+"#supported-frontmatter-fields","Docs: subagent-fält"]},
+{t:"Så här installerades skillen:",c:`~/.claude/skills/integration-adr.md`,bad:true,e:"Brister. En skill är en <b>mapp</b> med en fil som heter <code>SKILL.md</code>: <code>~/.claude/skills/integration-adr/SKILL.md</code>.",s:[SKILLS+"#where-skills-live","Docs: var skills bor"]},
+{t:"För att vara säker på att allt finns med:",c:`integration-adr/
+└── SKILL.md   (1 800 rader: steg + hela MassTransit-
+                dokumentationen inklistrad)`,bad:true,e:"Brister. Bodyn stannar i kontexten när den har laddats. Håll SKILL.md under ~500 rader, lägg referensmaterial i stödfiler och länka dit från bodyn.",s:[SKILLS+"#add-supporting-files","Docs: stödfiler"]},
+{t:"En PreToolUse-hook som ska stoppa ändringar i produktionskonfig:",c:`if [[ "$FILE" == *appsettings.Production.json ]]; then
+  echo "Production config is off limits" >&2
+  exit 1
+fi`,bad:true,e:"Brister. Det är <code>exit 2</code> som blockerar. Andra exitkoder som inte är 0 räknas som icke-blockerande fel, så anropet går igenom.",s:[HOOKS+"#pretooluse-decision-control","Docs: hooks"]},
+{t:"Committad .mcp.json för Azure DevOps:",c:`{
+  "mcpServers": {
+    "ado": {
+      "command": "ado-mcp",
+      "env": { "ADO_PAT": "k3j4h5...riktig-token..." }
+    }
+  }
+}`,bad:true,e:"Brister. <code>.mcp.json</code> är projektscope och delas via git, så din PAT hamnar i repot. Använd en miljövariabel eller lägg servern i local- eller user-scope.",s:[MCP,"Docs: MCP"]},
+{t:"En skill som ska sammanfatta beslut:",c:`---
+name: summarize-decisions
+description: Summarize what we decided earlier in this conversation.
+context: fork
+---`,bad:true,e:"Brister. Med <code>context: fork</code> körs skillen i en subagent som inte ser konversationshistoriken, så den har inget att sammanfatta. Ta bort <code>context: fork</code>.",s:[SKILLS+"#run-skills-in-a-subagent","Docs: skills i subagent"]},
+{t:"En ny skill vill synas:",c:`description: Use this skill always, before doing
+  anything else in the session.`,bad:true,e:"Brister. Beskrivningen ska säga när skillen är <b>relevant</b>. ”Always” kapar alla andra uppgifter och ger Claude inget att matcha mot.",s:[ENG,"Anthropic Engineering"]},
+{t:"Ett hook-block i .claude/settings.json:",c:`"PreToolUse": [{
+  "matcher": "Edit|Write",
+  "hooks": [{ "type": "command",
+              "command": ".claude/hooks/protect-prod.sh" }]
+}]`,bad:false,e:"Håller. <code>Edit|Write</code> matchar båda verktygen exakt, och skriptet körs före varje sådant anrop.",s:[HOOKS+"#matcher-patterns","Docs: matcher"]}
+];
+
+let caseOrder=[],casePos=0,caseRight=0;
+function startCases(){caseOrder=shuffle(CASES.map((_,i)=>i));casePos=0;caseRight=0;showCase()}
+function showCase(){
+  $("#caseBar").style.width=(casePos/CASES.length*100)+"%";
+  $("#caseCount").textContent=`${Math.min(casePos+1,CASES.length)}/${CASES.length}`;
+  if(casePos>=CASES.length){$("#caseGame").innerHTML=`<div class="result"><div class="big">${caseRight}/${CASES.length}</div><p>${caseRight>=Math.ceil(CASES.length*0.8)?"Du granskar skills och agenter som en erfaren författare.":"Läs förklaringarna igen – det är precis de här misstagen som gör att en skill inte fungerar."}</p><button class="btn main" id="caseAgain">Kör igen</button></div>`;$("#caseAgain").onclick=startCases;return}
+  const k=CASES[caseOrder[casePos]];
+  $("#caseGame").innerHTML=`<div class="qcard"><p class="qtext">${k.t}</p><pre>${esc(k.c)}</pre><div class="row"><button class="btn know" data-b="0">Håller</button><button class="btn again" data-b="1">Brister</button></div><div id="caseExpl"></div></div>`;
+  $("#caseGame").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
+    const ok=(b.dataset.b==="1")===k.bad;if(ok)caseRight++;
+    $("#caseGame").querySelectorAll("[data-b]").forEach(x=>x.disabled=true);
+    $("#caseExpl").innerHTML=`<div class="expl ${ok?"ok":"no"}"><b>${ok?"Rätt.":"Fel."}</b> ${k.e}${src(k.s[0],k.s[1])}</div><button class="btn main" id="caseNext">Nästa ›</button>`;
+    $("#caseNext").onclick=()=>{casePos++;showCase()};$("#caseNext").focus();
+  });
+}
+
+/* ───────── Förklara högt ───────── */
+const STUDY=[
+["Förklara skill, subagent och hook för en kollega på 30 sekunder.","<p>En <b>skill</b> är ett nedskrivet arbetssätt, en SKILL.md med steg och checklista, som Claude laddar när beskrivningen matchar det du gör. En <b>subagent</b> är en separat assistent med <b>eget kontextfönster</b> och egna verktyg, som du delegerar tunga sidouppgifter till och bara får en sammanfattning från. En <b>hook</b> är ett skript som körs vid en händelse, t.ex. före ett verktygsanrop. Den kan blockera oavsett vad modellen tycker. Kort sagt: skill = hur, subagent = vem, hook = måste.</p>"],
+["Varför är description viktigare än bodyn?","<p>Innan skillen har triggats ser Claude <b>bara name och description</b>. Bodyn läses in först när Claude har bestämt att skillen är relevant. En bra body med en vag beskrivning används aldrig automatiskt. Skriv därför vad den producerar, sedan ”Use when …”, med de ord du själv använder: outbox, retries, consumer, saga.</p>"],
+["När lägger du något i CLAUDE.md, och när i en skill?","<p>CLAUDE.md läses in vid <b>varje</b> sessionsstart. Den passar för korta fakta som alltid gäller: ”vi kör MassTransit 8 med RabbitMQ”, ”tester körs med <code>dotnet test</code>”. När ett avsnitt växer till en <b>procedur</b>, som ADR-steg, en granskningschecklista eller hur en PBI förtydligas, flyttar du det till en skill. Då kostar det kontext bara när det används. Regler som <b>måste</b> hålla hör hemma i hooks.</p>"],
+["Hur skulle du bygga en skill som förtydligar PBI:er i Azure DevOps?","<p>Ge den åtkomst till PBI:n, t.ex. via <code>az boards</code> eller en MCP-server. I bodyn: läs PBI:n och länkade items, gå sedan igenom en checklista för integrationer: källa och mål, mappning fält för fält, felhantering och <code>_error</code>-kö, idempotens, volymer och SLA, säkerhet, och testbara acceptanskriterier. Utdata är en lista med <b>frågor till PO</b> samt ett förslag på acceptanskriterier. Beskrivningen: ”Use when refining or clarifying a PBI …”.</p>"],
+["Hur testar du att en ny skill fungerar?","<p>Tre steg. (1) <b>Explicit</b>: <code>/namn</code> med ett riktigt fall. Följer den stegen och läser den koden först? (2) <b>Trigger</b>: ställ frågan i en ny session utan slash. Laddas den? Om inte, justera beskrivningen. (3) <b>Granska utdata</b>: vad missade checklistan och vad frågade den i onödan? Iterera. Spara gärna ett par testfall som du kör om efter varje ändring.</p>"],
+["Varför låta en subagent göra kodgranskningen?","<p>Den börjar med ett <b>rent kontextfönster</b> och har inte resonerat sig fram till koden, så den granskar mer som en kollega. Du kan låsa den till läsverktyg (<code>Read, Grep, Glob</code>) och ge den din egen standard som systemprompt. Allt den läser stannar i dess kontext, och du får bara fynden tillbaka.</p>"],
+["Hur stoppar du Claude från att röra produktionskonfiguration?","<p>Inte bara med CLAUDE.md, eftersom den är kontext och inte tvingande. Lägg en <b>PreToolUse-hook</b> med matcher <code>Edit|Write</code> som känner igen sökvägen, skriver skälet till stderr och avslutar med <b>exit 2</b>. Då blockeras anropet och Claude ser varför. Behörighetsregler (deny) är ett komplement.</p>"],
+["Vad ska din ADR-skill alltid fråga om i en MassTransit-lösning?","<p>Leverans: at-least-once och var dubbletter kan uppstå. <b>Idempotens</b> i consumern. Felväg: retry, sedan delayed redelivery (kräver delayed-exchange på RabbitMQ), sedan <code>_error</code>-kön, och vem som bevakar och spelar upp den. <b>Outbox</b>: kan databasändring och publicering glida isär? Ordning och samtidighet. Kontraktsversionering och andra konsumenter. Övervakning och larm.</p>"]
+];
+
+let studyOrder=[],studyPos=0;
+function startStudy(){studyOrder=shuffle(STUDY.map((_,i)=>i));studyPos=0;showStudy()}
+function showStudy(){
+  const q=STUDY[studyOrder[studyPos]];
+  $("#studyCount").textContent=`${studyPos+1}/${STUDY.length}`;
+  $("#studyCard").innerHTML=`<div class="qcard"><p class="qtext" style="font-size:20px">${q[0]}</p><button class="btn main" id="reveal">Visa modellsvar</button><div id="ans"></div></div>
+  <div class="navrow" style="margin-top:12px"><button class="btn ghost" id="sPrev">‹ Föregående</button><button class="btn" id="sNext">Nästa fråga ›</button></div>`;
+  $("#reveal").onclick=()=>{$("#ans").innerHTML=`<div class="answer">${q[1]}</div>`;$("#reveal").remove()};
+  $("#sPrev").disabled=studyPos===0;
+  $("#sPrev").onclick=()=>{studyPos--;showStudy()};
+  $("#sNext").onclick=()=>{studyPos=(studyPos+1)%STUDY.length;if(studyPos===0)studyOrder=shuffle(studyOrder);showStudy()};
+}
+
+/* ───────── Quiz ───────── */
+// Första alternativet är rätt; alternativen blandas vid visning.
+const QUIZ=[
+["Var lägger du en skill som ska finnas i alla dina projekt?",["~/.claude/skills/<namn>/SKILL.md",".claude/skills/<namn>/SKILL.md","~/.claude/agents/<namn>.md","~/.claude/CLAUDE.md"],"Personliga skills bor i hemkatalogen. <code>.claude/skills/</code> i ett repo är projektskills.",[SKILLS+"#where-skills-live","Docs: var skills bor"]],
+["Vad ser Claude av en skill innan den har triggats?",["Bara name och description","Hela SKILL.md-bodyn","Alla stödfiler","Ingenting alls"],"Nivå 1 av progressive disclosure. Bodyn läses in först när skillen triggas.",[ENG,"Anthropic Engineering"]],
+["Vilket fält styr om Claude själv väljer en skill?",["description","argument-hint","allowed-tools","model"],"Claude jämför det du gör med beskrivningen.",[SKILLS+"#frontmatter-reference","Docs: frontmatter"]],
+["Hur blockerar en PreToolUse-hook ett verktygsanrop?",["Avslutar med exit 2","Avslutar med exit 1","Avslutar med exit 0","Skriver till stdout"],"Exit 2 blockerar, och stderr visas för Claude som skäl. Andra exitkoder som inte är 0 räknas som icke-blockerande fel.",[HOOKS+"#pretooluse-decision-control","Docs: hooks"]],
+["Vad är den viktigaste skillnaden mellan en subagent och en skill?",["Subagenten har eget kontextfönster","Subagenten kan inte läsa filer","Skills kan inte använda verktyg","Subagenter körs bara i molnet"],"En subagent kör i eget kontextfönster med egen systemprompt och egna verktyg. En skill körs i huvudkonversationen (om du inte sätter context: fork).",[SUB,"Docs: subagenter"]],
+["Vilka frontmatter-fält är obligatoriska för en subagent?",["name och description","name och tools","description och model","Inga fält alls"],"Bara name och description krävs. Utan tools ärver subagenten alla verktyg.",[SUB+"#supported-frontmatter-fields","Docs: subagent-fält"]],
+["Du vill att /publish-release bara ska köras när du själv skriver kommandot.",["disable-model-invocation: true","user-invocable: false","context: fork","allowed-tools: Bash"],"<code>disable-model-invocation: true</code> gör att bara du kan anropa skillen. <code>user-invocable: false</code> gör det motsatta.",[SKILLS+"#control-who-invokes-a-skill","Docs: vem anropar"]],
+["Ungefär hur lång bör en SKILL.md högst vara?",["Under cirka 500 rader","Under cirka 50 rader","Under cirka 5 000 rader","Det finns ingen gräns"],"Dokumentationen rekommenderar under 500 rader. Detaljer läggs i stödfiler.",[SKILLS+"#add-supporting-files","Docs: stödfiler"]],
+["Var sparas en MCP-server som läggs till med --scope project?",[".mcp.json i projektroten","~/.claude.json","~/.claude/settings.json",".claude/agents/"],"Projektscope hamnar i <code>.mcp.json</code> och delas via git. Local och user sparas i <code>~/.claude.json</code>.",[MCP,"Docs: MCP"]],
+["Vilket påstående om CLAUDE.md stämmer?",["Det är kontext, inte tvingande","Den läses bara in på begäran","Den tvingar fram varje regel","Den körs som en hook"],"CLAUDE.md läses in vid sessionsstart som kontext. Använd en PreToolUse-hook för regler som måste hålla.",[MEM,"Docs: memory"]],
+["Vad gäller för en skill med context: fork?",["Den ser inte konversationshistoriken","Den ser hela konversationen","Den kan bara köras av hooks","Den kräver en MCP-server"],"Skillen körs i en subagent med skillens innehåll som uppdrag, utan tidigare konversation.",[SKILLS+"#run-skills-in-a-subagent","Docs: skills i subagent"]],
+["Vilken matcher fångar både Edit och Write?",["Edit|Write","Edit+Write","Edit&Write","[Edit,Write]"],"Pipe separerar exakta verktygsnamn.",[HOOKS+"#matcher-patterns","Docs: matcher"]],
+["Vad händer med ett skript i skillens scripts/-mapp?",["Det körs utan att koden fyller kontexten","Det läses in vid varje sessionsstart","Det måste listas i frontmattern","Det körs alltid före skillen"],"Stödskript körs vid behov, och bara deras utdata kostar kontext.",[SKILLS+"#add-supporting-files","Docs: stödfiler"]],
+["Vilket verktyg väljer du för en regel som måste hålla varje gång?",["En hook","En skill","En subagent","CLAUDE.md"],"Hooks körs på sin händelse och styrs av exitkod eller JSON, oavsett om Claude följer en skill eller inte.",[HOOKS,"Docs: hooks"]],
+["När är en subagent rätt val?",["När sidouppgiften ger mycket brus","När du vill ha ett slash-kommando","När en regel måste tvingas fram","När något ska gälla varje session"],"Subagenter passar när en sidouppgift skulle fylla huvudkonversationen med sökresultat, loggar eller filinnehåll som du inte behöver igen.",[SUB,"Docs: subagenter"]],
+["Var hamnar ett meddelande som felar efter retry i MassTransit, som standard?",["I kön <kö>_error","Det kastas bort","I en Azure-dead-letter-kö","Tillbaka först i kön"],"Felade meddelanden flyttas till _error-kön som hör till consumerns kö. Det här ska din ADR-skill fråga om.",[MTEXC,"MassTransit: exceptions"]],
+["Vad krävs för delayed redelivery med RabbitMQ i MassTransit?",["Delayed-exchange-pluginen","En SQL Server-databas","En transactional outbox","Azure Service Bus"],"Delayed redelivery på RabbitMQ kräver delayed-exchange-pluginen.",[MTEXC,"MassTransit: exceptions"]],
+["Vilka sektioner har en ADR enligt Nygards mall?",["Titel, Status, Kontext, Beslut, Konsekvenser","Mål, Krav, Design, Test, Drift","Problem, Lösning, Kod, Review, Merge","Bakgrund, Risker, Budget, Plan, Uppföljning"],"Nygards mall är kort: titel, status, kontext, beslut och konsekvenser.",[ADR,"adr.github.io"]]
+];
+const CASEQ=CASES.map(k=>[`Håller eller brister? ${k.t}<pre>${esc(k.c)}</pre>`,k.bad?["Brister","Håller"]:["Håller","Brister"],k.e,k.s,true]);
+let qs=[],qPos=0,qRight=0,qMode="quiz";
+function startQuiz(mode){
+  qMode=mode;$("#quizTitle").textContent=mode==="exam"?"Slutprov":"Quiz";
+  qs=mode==="exam"?shuffle([...QUIZ,...CASEQ]).slice(0,25):shuffle(QUIZ).slice(0,10);
+  qPos=0;qRight=0;showQ();
+}
+function showQ(){
+  $("#quizBar").style.width=(qPos/qs.length*100)+"%";
+  $("#quizCount").textContent=`${Math.min(qPos+1,qs.length)}/${qs.length}`;
+  if(qPos>=qs.length){
+    const key="best-"+qMode,best=Math.max(store.get(key,0),qRight);store.set(key,best);
+    const pct=Math.round(qRight/qs.length*100);
+    $("#quizBox").innerHTML=`<div class="result"><div class="big">${qRight}/${qs.length}</div><p>${pct>=85?"Redo att bygga egna skills och agenter.":pct>=60?"Bra grund – kör de förklaringar du missade en gång till.":"Gå tillbaka till Begrepp och Flödena och försök igen i morgon – utspridd repetition sitter bättre."}</p><p class="small">Bästa resultat: ${best}/${qs.length}</p><button class="btn main" id="qAgain">Ny omgång</button></div>`;
+    $("#qAgain").onclick=()=>startQuiz(qMode);renderHome();return;
+  }
+  const [q,o,e,s,isCase]=qs[qPos];
+  const opts=isCase?o.map((t,i)=>[t,i===0]).sort((a,b)=>a[0]==="Håller"?-1:1):shuffle(o.map((t,i)=>[t,i===0]));
+  $("#quizBox").innerHTML=`<div class="qcard"><p class="qtext">${q}</p><div class="opts">${opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x[0])}</button>`).join("")}</div><div id="qExpl"></div></div>`;
+  $("#quizBox").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok=opts[+b.dataset.i][1];if(ok)qRight++;
+    $("#quizBox").querySelectorAll(".opt").forEach((x,i)=>{x.disabled=true;if(opts[i][1])x.classList.add("right")});
+    if(!ok)b.classList.add("wrong");
+    $("#qExpl").innerHTML=`<div class="expl ${ok?"ok":"no"}"><b>${ok?"Rätt.":"Fel."}</b> ${e}${src(s[0],s[1])}</div><button class="btn main" id="qNext">${qPos===qs.length-1?"Se resultat":"Nästa ›"}</button>`;
+    $("#qNext").onclick=()=>{qPos++;showQ()};$("#qNext").focus();
+  });
+}
+
+/* ───────── Navigering ───────── */
+function renderHome(){
+  const bq=store.get("best-quiz",null),be=store.get("best-exam",null);
+  $("#homeProgress").textContent=`Begrepp: ${known.size}/${TERMS.length} kan du`+(bq!==null?` · Bästa quiz: ${bq}/10`:"")+(be!==null?` · Bästa slutprov: ${be}/25`:"");
+}
+function go(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("hidden",s.id!==(id==="exam"?"quiz":id)));
+  if(id==="cards"){buildChips();dealCards()}
+  if(id==="flows"){flowPos=0;buildSeg();showWalk()}
+  if(id==="cases")startCases();
+  if(id==="study")startStudy();
+  if(id==="quiz"||id==="exam")startQuiz(id);
+  if(id==="home")renderHome();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+renderHome();
+</script>
+</body></html>
